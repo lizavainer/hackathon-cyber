@@ -1,12 +1,12 @@
 import { STREET } from '../data/streetlights'
-import { sourceLabel, teamById } from '../engine/model.js'
 import { hm, hms } from '../engine/time.js'
 
-// Overlay for the 3D street: the power incident from the live picture, and the selected light.
-export default function StreetPanel({ snap, lights, selectedId, onSelect, onClose }) {
+// Overlay for the 3D street: the incident behind the dark lights, and the selected light.
+export default function StreetPanel({ snap, asset, lights, selectedId, onSelect, onClose }) {
   const issues = lights.filter((l) => l.status !== 'ok')
   const selected = lights.find((l) => l.id === selectedId)
-  const incident = snap.ranked.find((i) => i.risk.affected.includes(STREET.feeder))
+  // the open incident that reaches this asset, highest risk first
+  const incident = snap.ranked.find((i) => i.asset === asset.id || i.reach.some((r) => r.asset === asset.id))
 
   return (
     <>
@@ -25,18 +25,19 @@ export default function StreetPanel({ snap, lights, selectedId, onSelect, onClos
           <Stat label="Dark or unstable" value={issues.length} bad={issues.length > 0} />
         </div>
 
-        {incident ? (
+        {issues.length > 0 && incident ? (
           <section className="st-card st-card-incident">
             <div className="st-card-head">
               <span className="st-sev">{incident.risk.severity}</span>
-              <span className="st-muted">{incident.id} · opened {hm(incident.openedAt)}</span>
+              <span className="st-muted">{incident.id} · {incident.label}, {Math.round(incident.p * 100)}% · {hm(incident.openedAt)}</span>
             </div>
             <h2>{incident.title}</h2>
             <div className="st-risk">
-              <span className="st-muted">Risk / impact</span>
+              <span className="st-muted">Risk R</span>
               <div className="st-bar"><div style={{ width: `${incident.risk.score}%` }} /></div>
               <span>{incident.risk.score}</span>
             </div>
+            <p className="st-muted">{asset.name} is {Math.round(asset.q * 100)}% out of service.</p>
 
             <h3>Lights affected on this street</h3>
             <ul className="st-list">
@@ -50,29 +51,19 @@ export default function StreetPanel({ snap, lights, selectedId, onSelect, onClos
               ))}
             </ul>
 
-            <h3>Reports behind this incident</h3>
-            <ul className="st-timeline">
-              {incident.reports.map((r) => (
-                <li key={r.id}>
-                  <span className="st-since">{hm(r.reportedAt)}</span>
-                  <span className="st-src">{sourceLabel(r.source)}</span> {r.description}
-                </li>
-              ))}
-            </ul>
-
             <h3>Tasks</h3>
             <ol className="st-actions">
               {incident.tasks.map((t) => (
                 <li key={t.id}>
-                  {t.title} <span className="st-muted">({t.owner ? teamById[t.owner]?.name ?? t.owner : 'no owner'}, {t.state.replace('_', ' ')})</span>
+                  {t.title} <span className="st-muted">({t.team ? snap.teamById[t.team].name : t.escalate ?? 'waiting for the next round'}, {t.state.replace('_', ' ')})</span>
                 </li>
               ))}
             </ol>
           </section>
         ) : (
           <section className="st-card">
-            <h2>No outage on this street at {hm(snap.now)}</h2>
-            <p className="st-muted">Substation 7 is feeding both sides. Move the clock forward to see the outage arrive.</p>
+            <h2>The lights are on at {hm(snap.now)}</h2>
+            <p className="st-muted">{asset.name} is working. Move the clock forward to see the outage arrive.</p>
           </section>
         )}
 
@@ -102,7 +93,7 @@ export default function StreetPanel({ snap, lights, selectedId, onSelect, onClos
         <div className="st-legend">
           <span><i className="st-lg-ok" /> Lit</span>
           <span><i className="st-lg-bad" /> Dark or unstable</span>
-          <span className="st-muted">Illustrative street model. Outage state and incident data are live. Drag to orbit, scroll to zoom, click a light.</span>
+          <span className="st-muted">Illustrative street model. Whether it is dark, and since when, is live. Drag to orbit, scroll to zoom, click a light.</span>
         </div>
       </aside>
     </>

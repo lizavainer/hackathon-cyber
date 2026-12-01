@@ -1,7 +1,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { T_START, T_END, T_DATA_END } from './engine/model.js'
-import { snapshot, nextTaskId } from './engine/snapshot.js'
-import { hm } from './engine/time.js'
+import { city, reports, standin } from './data/index.js'
+import { createWorld } from './engine/world.js'
+import { createSnapshotter } from './engine/simulate.js'
+import { hm, MIN } from './engine/time.js'
 import TopBar from './components/TopBar.jsx'
 import IncidentQueue from './components/IncidentQueue.jsx'
 import MapView from './components/MapView.jsx'
@@ -14,15 +15,22 @@ import { StreetView, HAS_3D } from './street/index.js'
 
 const VIEWS = [
   { id: 'map', label: 'Situation map' },
-  { id: 'cascade', label: 'Cascade' },
-  { id: 'tasks', label: 'Tasks and teams' },
-  { id: 'reports', label: 'Reports and conflicts' },
+  { id: 'cascade', label: 'Cascade and clocks' },
+  { id: 'tasks', label: 'Dispatch' },
+  { id: 'reports', label: 'Attack or fault' },
   { id: 'timeline', label: 'Timeline' },
 ]
-const LATEST = Math.ceil(T_DATA_END / 60000) * 60000
+
+const world = createWorld(city, reports)
+const snapshotAt = createSnapshotter(world)
+
+// Open on the moment that tells the story: just after the first attack reports, before the first
+// dispatch round answers them. Falls back to the last report if the data has no attack.
+const firstAttack = world.reports.filter((r) => r.scores.at(-1).label === 'attack')[1] ?? world.reports.at(-1)
+const OPENING = Math.min(world.tEnd, Math.floor(firstAttack.at / MIN) * MIN + 2 * MIN)
 
 export default function App() {
-  const [now, setNow] = useState(LATEST)
+  const [now, setNow] = useState(OPENING)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(60)
   const [actions, setActions] = useState([])
@@ -33,7 +41,6 @@ export default function App() {
   const [highlight, setHighlight] = useState(null)
   const [street, setStreet] = useState(false)
   const [toast, setToast] = useState(null)
-  const actionSeq = useRef(0)
 
   // the scenario clock
   useEffect(() => {
@@ -41,9 +48,9 @@ export default function App() {
     const id = setInterval(() => {
       setNow((t) => {
         const next = t + speed * 250
-        if (next >= T_END) {
+        if (next >= world.tEnd) {
           setPlaying(false)
-          return T_END
+          return world.tEnd
         }
         return next
       })
@@ -51,12 +58,12 @@ export default function App() {
     return () => clearInterval(id)
   }, [playing, speed])
 
-  const snap = useMemo(() => snapshot(now, actions), [now, actions])
+  const snap = useMemo(() => snapshotAt(now, actions), [now, actions])
 
-  // space bar: play or pause, unless the commander is typing a question
+  // space bar: play or pause from anywhere, unless the commander is typing a question
   useEffect(() => {
     const onKey = (e) => {
-      if (e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return
+      if (e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
       e.preventDefault()
       setPlaying((p) => !p)
     }
@@ -64,16 +71,16 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // announce incidents as they open during playback
+  // announce reports as they arrive during playback
   const seen = useRef(snap.incidents.length)
   useEffect(() => {
     if (playing && snap.incidents.length > seen.current) {
       const newest = [...snap.incidents].sort((a, b) => b.openedAt - a.openedAt)[0]
-      setToast({ id: newest.id, title: newest.title, severity: newest.risk.severity, at: newest.openedAt })
+      setToast({ id: newest.id, title: newest.title, severity: newest.risk.severity, label: newest.label, p: newest.p, at: newest.openedAt })
     }
     if (!playing) setToast(null)
     seen.current = snap.incidents.length
-  }, [snap.incidents.length, playing])
+  }, [snap.incidents.length, playing]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), 4500)
@@ -85,81 +92,60 @@ export default function App() {
     if (selected?.type === 'incident' && !snap.incidentById[selected.id]) setSelected(null)
   }, [snap, selected])
 
-  const act = useCallback((a) => {
-    actionSeq.current += 1
-    setActions((list) => [...list, { ...a, id: `ACT-${actionSeq.current}` }])
-  }, [])
-
-  const assign = useCallback((task, team) => act({ type: 'assign', at: now, task, team }), [act, now])
-
-  const decide = useCallback(
-    (d, option) => {
-      let n = 0
-      const effects = option.effects.map((e) => (e.createTask ? { createTask: { ...e.createTask, id: nextTaskId(snap, n++) } } : e))
-      act({ type: 'decide', at: now, conflict: d.id, incident: d.incident, label: option.label, question: d.question, effects })
-    },
-    [act, now, snap],
-  )
-
-  const undo = useCallback((id) => setActions((list) => list.filter((a) => a.id !== id)), [])
+  // the commander sends a team before the automatic round does
+  const dispatch = useCallback((task, team) => setActions((list) => [...list, { type: 'dispatch', at: Math.floor(now / MIN) * MIN, task, team }]), [now])
 
   const restart = () => {
     setActions([])
     setSelected(null)
-    setNow(T_START)
+    setNow(world.t0)
     setPlaying(true)
   }
 
-  // follow a reference such as INC-04, TSK-08, CF-07 or REP-0019
+  // follow a reference such as R-04 or TSK-08
   const onRef = useCallback((id) => {
     if (!id) return
-    if (id.startsWith('INC')) setSelected({ type: 'incident', id })
-    else if (id.startsWith('TSK')) { setView('tasks'); setHighlight({ id, n: Date.now() }) }
-    else if (id.startsWith('CF') || id.startsWith('REP')) { setView('reports'); setHighlight({ id, n: Date.now() }) }
+    if (id.startsWith('R-')) setSelected({ type: 'incident', id })
+    else if (id.startsWith('TSK')) {
+      setView('tasks')
+      setHighlight({ id, n: Date.now() })
+    }
   }, [])
 
   const onGo = useCallback((go) => {
     if (!go) return
-    if (go.view === 'assistant-decisions') setAssistantTab('decisions')
-    else if (go.view) setView(go.view)
+    if (go.view) setView(go.view)
     if (go.incident) setSelected({ type: 'incident', id: go.incident })
     if (go.asset) setSelected({ type: 'asset', id: go.asset })
   }, [])
 
   useEffect(() => {
     if (!highlight) return
-    const prefix = highlight.id.startsWith('TSK') ? 'task' : highlight.id.startsWith('CF') ? 'cf' : 'rep'
-    const el = document.getElementById(`${prefix}-${highlight.id}`)
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    document.getElementById(`task-${highlight.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     const t = setTimeout(() => setHighlight(null), 2600)
     return () => clearTimeout(t)
   }, [highlight])
 
   const selectedIncident = selected?.type === 'incident' ? selected.id : null
+  const openStreet = HAS_3D ? () => setStreet(true) : null
 
   return (
     <div className="app">
       <TopBar
+        world={world}
         snap={snap}
         now={now}
-        setNow={(t) => setNow(Math.max(T_START, Math.min(T_END, t)))}
+        setNow={(t) => setNow(Math.max(world.t0, Math.min(world.tEnd, t)))}
         playing={playing}
         setPlaying={setPlaying}
         speed={speed}
         setSpeed={setSpeed}
         onRestart={restart}
         onKpi={(v) => onGo({ view: v })}
+        standin={standin}
       />
 
-      <IncidentQueue
-        snap={snap}
-        selectedId={selectedIncident}
-        onSelect={setSelected}
-        onHover={setHovered}
-        onRef={onRef}
-        onAssign={assign}
-        onStreet={HAS_3D ? () => setStreet(true) : null}
-      />
+      <IncidentQueue snap={snap} selectedId={selectedIncident} onSelect={setSelected} onHover={setHovered} onRef={onRef} onDispatch={dispatch} onStreet={openStreet} />
 
       <main className="centre">
         <nav className="views" aria-label="Views">
@@ -168,31 +154,20 @@ export default function App() {
           ))}
         </nav>
         <div className="view-wrap">
-          {view === 'map' && (
-            <MapView snap={snap} selected={selected} hovered={hovered} onSelect={setSelected} onRef={onRef} onGo={onGo} onStreet={HAS_3D ? () => setStreet(true) : null} />
-          )}
-          {view === 'cascade' && <CascadeView snap={snap} selected={selected} onSelect={setSelected} />}
-          {view === 'tasks' && <TasksView snap={snap} highlight={highlight?.id} onRef={onRef} onAssign={assign} />}
+          {view === 'map' && <MapView snap={snap} selected={selected} hovered={hovered} onSelect={setSelected} onRef={onRef} onGo={onGo} onStreet={openStreet} />}
+          {view === 'cascade' && <CascadeView snap={snap} selected={selected} onSelect={setSelected} onRef={onRef} />}
+          {view === 'tasks' && <TasksView snap={snap} highlight={highlight?.id} onRef={onRef} onDispatch={dispatch} />}
           {view === 'reports' && <ReportsView snap={snap} highlight={highlight?.id} onRef={onRef} />}
           {view === 'timeline' && <TimelineView snap={snap} selectedId={selectedIncident} onSelect={setSelected} onRef={onRef} />}
           {toast && (
             <button type="button" className={`toast toast-${toast.severity.toLowerCase()}`} onClick={() => { setSelected({ type: 'incident', id: toast.id }); setToast(null) }}>
-              <b>{hm(toast.at)} new incident {toast.id}</b> {toast.title}
+              <b>{hm(toast.at)} {toast.id}</b> {toast.title} <span className={`kind kind-${toast.label}`}>{toast.label} {Math.round(toast.p * 100)}%</span>
             </button>
           )}
         </div>
       </main>
 
-      <Assistant
-        snap={snap}
-        tab={assistantTab}
-        setTab={setAssistantTab}
-        onRef={onRef}
-        onGo={onGo}
-        onAssign={assign}
-        onDecide={decide}
-        onUndo={undo}
-      />
+      <Assistant snap={snap} tab={assistantTab} setTab={setAssistantTab} onRef={onRef} onGo={onGo} />
 
       {street && StreetView && (
         <Suspense fallback={<div className="street-loading">Loading the 3D street…</div>}>

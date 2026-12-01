@@ -8,24 +8,23 @@ import StreetLights from '../scene/StreetLights'
 import DataParticles from '../scene/DataParticles'
 import StreetPanel from './StreetPanel.jsx'
 import { STREET, buildLights } from '../data/streetlights'
-import { STATUS } from '../engine/status.js'
 import { hm } from '../engine/time.js'
 import './street.css'
 
 const BG = '#020a14'
 
-// Street-level drill-down of the power outage: the original holographic street scene,
-// now driven by the live state of Substation 7.
+// Street-level drill-down: the original holographic street scene, driven by the live state
+// of one asset from the data (the Dalet street-lighting controller in the stand-in scenario).
 export default function StreetView({ snap, onClose }) {
   const [selectedId, setSelectedId] = useState(null)
-  const feeder = snap.assetById[STREET.feeder]
-  const outageSince = STATUS[feeder.status].failed ? hm(feeder.state.failedSince) : null
+  // the asset this street hangs on is named in the data (meta.street_view_asset)
+  const asset = snap.assetById[snap.world.meta.street_view_asset] ?? snap.assets[0]
+  const outageSince = asset.q >= 0.5 ? hm(asset.since ?? snap.at) : null
   const lights = useMemo(() => buildLights(outageSince), [outageSince])
-  // floating readouts: the facts of the outage as the electric company reported them
-  const note = outageSince ? feeder.state.note : ''
+  // floating readouts: the live state of that asset
   const labels = outageSince
-    ? [`TRIPPED ${outageSince}`, note.match(/\d+ of \d+ feeders down/i)?.[0], note.match(/[\d,]+ households/i)?.[0], 'WEST FEEDER DOWN', 'EAST FEEDER LIVE'].filter(Boolean)
-    : ['SUBSTATION 7 OK', 'BOTH FEEDERS LIVE']
+    ? [`DARK SINCE ${outageSince}`, `${Math.round(asset.q * 100)}% OUT`, asset.upAt ? `BACK ~${hm(asset.upAt)}` : 'NO REPAIR TIME YET', 'WEST SIDE DARK', 'EAST SIDE LIT']
+    : ['LIGHTING OK', 'CONTROLLER ONLINE']
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -64,7 +63,7 @@ export default function StreetView({ snap, onClose }) {
         </EffectComposer>
       </Canvas>
 
-      <StreetPanel snap={snap} lights={lights} selectedId={selectedId} onSelect={setSelectedId} onClose={onClose} />
+      <StreetPanel snap={snap} asset={asset} lights={lights} selectedId={selectedId} onSelect={setSelectedId} onClose={onClose} />
     </div>
   )
 }

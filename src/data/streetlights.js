@@ -1,12 +1,11 @@
-// Street-level model for the 3D drill-down: one street in Shkhunat Dalet at the edge of the Substation 7 outage.
-// The street itself is illustrative (the database has no per-light records); whether the lights are dark, and
-// since when, comes from the live state of Substation 7 in the database.
+// Street-level model for the 3D drill-down: one street in Shkhunat Dalet.
+// The street itself is illustrative (the data has no per-light records); whether the lights are dark,
+// and since when, comes from the live state of the asset named in the data (meta.street_view_asset).
 // Statuses: 'ok' | 'offline' | 'flicker'
 
 export const STREET = {
-  name: 'Dalet, street by Substation 7',
-  district: "Shkhunat Dalet · Be'er Sheva North",
-  feeder: 'A-PWR-SS7',
+  name: 'Dalet, street view',
+  district: "Shkhunat Dalet · Be'er Sheva",
   // the road runs along the X axis, the cross street along Z
   length: 84,
   roadWidth: 8,
@@ -16,8 +15,8 @@ export const STREET = {
 const SPACING = 7
 const SIDEWALK_Z = STREET.roadWidth / 2 + 0.6
 
-// outageSince: "10:19" when the substation feeding the west half of the street has tripped, otherwise null.
-// West of the junction hangs on a tripped feeder; east of it is on a feeder that is still live.
+// outageSince: "19:15" when the lighting on the west half of the street is out, otherwise null.
+// West of the junction hangs on the failed cabinets; east of it is on a cabinet that still works.
 export function buildLights(outageSince = null) {
   const lights = []
   let n = 1
@@ -32,7 +31,7 @@ export function buildLights(outageSince = null) {
         x,
         z: side * SIDEWALK_Z,
         status: dark ? 'offline' : edge ? 'flicker' : 'ok',
-        issue: dark ? 'No supply: feeder tripped at Substation 7' : edge ? 'Unstable voltage on the neighbouring feeder' : null,
+        issue: dark ? 'Lighting cabinet is out' : edge ? 'Unstable supply on the neighbouring cabinet' : null,
         since: dark || edge ? outageSince : null,
       })
       n++

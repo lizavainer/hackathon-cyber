@@ -1,6 +1,4 @@
-import { T_START, T_END, T_DATA_END, incidents as ALL_INCIDENTS, sourceLabel } from '../engine/model.js'
-import { hm, hms } from '../engine/time.js'
-import { SEV_CLASS } from './bits.jsx'
+import { hm, hms, MIN } from '../engine/time.js'
 
 const SPEEDS = [
   { v: 1, label: '1×' },
@@ -9,11 +7,12 @@ const SPEEDS = [
   { v: 180, label: '180×' },
 ]
 
-export default function TopBar({ snap, now, setNow, playing, setPlaying, speed, setSpeed, onRestart, onKpi }) {
+export default function TopBar({ world, snap, now, setNow, playing, setPlaying, speed, setSpeed, onRestart, onKpi, standin }) {
   const k = snap.kpi
-  const pct = (t) => ((t - T_START) / (T_END - T_START)) * 100
+  const pct = (t) => ((t - world.t0) / (world.tEnd - world.t0)) * 100
   const day = new Date(now).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-  const past = now > T_DATA_END
+  const past = now > world.tDataEnd
+  const toRound = Math.max(0, Math.ceil((snap.cycle.next - now) / MIN))
 
   return (
     <header className="top">
@@ -25,7 +24,7 @@ export default function TopBar({ snap, now, setNow, playing, setPlaying, speed, 
         </svg>
         <div>
           <div className="brand-name">Unified Crisis Command Center</div>
-          <div className="brand-sub">Be'er Sheva, all domains in one picture</div>
+          <div className="brand-sub">{world.meta.city ?? "Be'er Sheva"}, cascade and dispatch</div>
         </div>
       </div>
 
@@ -37,9 +36,9 @@ export default function TopBar({ snap, now, setNow, playing, setPlaying, speed, 
             <span className={past ? 'clock-flag' : ''}>{past ? 'Past the last report' : 'Scenario time'}</span>
           </div>
           <span className="spacer" />
-          <button type="button" className="btn btn-icon" onClick={onRestart} title="Replay from the first report">
+          <button type="button" className="btn btn-icon" onClick={onRestart} title="Replay from the start">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
-            <span className="sr">Replay from the first report</span>
+            <span className="sr">Replay from the start</span>
           </button>
           <button type="button" className="btn btn-icon btn-primary" onClick={() => setPlaying(!playing)} title={playing ? 'Pause' : 'Play'}>
             {playing ? (
@@ -54,42 +53,34 @@ export default function TopBar({ snap, now, setNow, playing, setPlaying, speed, 
               <button key={s.v} type="button" className={speed === s.v ? 'on' : ''} onClick={() => setSpeed(s.v)}>{s.label}</button>
             ))}
           </div>
-          <button type="button" className="btn btn-icon" onClick={() => { setPlaying(false); setNow(Math.ceil(T_DATA_END / 60000) * 60000) }} title="Jump to the latest report">
+          <button type="button" className="btn btn-icon" onClick={() => { setPlaying(false); setNow(Math.ceil(world.tDataEnd / MIN) * MIN + MIN) }} title="Jump to the last report">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
-            <span className="sr">Jump to the latest report</span>
+            <span className="sr">Jump to the last report</span>
           </button>
         </div>
         <div className="scrub">
           <div className="scrub-track">
-            <div className="scrub-feed" style={{ width: `${pct(T_DATA_END)}%` }} />
-            {ALL_INCIDENTS.map((i) => (
+            <div className="scrub-feed" style={{ width: `${pct(world.tDataEnd)}%` }} />
+            {world.reports.map((r) => (
               <span
-                key={i.id}
-                className={`scrub-mark bg-${SEV_CLASS[i.sheet?.severity ?? 'Low']}`}
-                style={{ left: `${pct(i.openedAt)}%` }}
-                title={`${hm(i.openedAt)} ${i.id} ${i.title}`}
+                key={r.id}
+                className={`scrub-mark mark-${r.scores.at(-1).label}`}
+                style={{ left: `${pct(r.at)}%` }}
+                title={`${hm(r.at)} ${r.id} ${r.title}`}
               />
             ))}
           </div>
-          <input
-            type="range"
-            min={T_START}
-            max={T_END}
-            step={15000}
-            value={now}
-            onChange={(e) => setNow(+e.target.value)}
-            aria-label="Scenario time"
-          />
-          <div className="scrub-ends"><span>{hm(T_START)}</span><span style={{ left: `${pct(T_DATA_END)}%` }} className="scrub-end-feed">last report {hm(T_DATA_END)}</span><span>{hm(T_END)}</span></div>
+          <input type="range" min={world.t0} max={world.tEnd} step={15000} value={now} onChange={(e) => setNow(+e.target.value)} aria-label="Scenario time" />
+          <div className="scrub-ends"><span>{hm(world.t0)}</span><span style={{ left: `${pct(world.tDataEnd)}%` }} className="scrub-end-feed">last report {hm(world.tDataEnd)}</span><span>{hm(world.tEnd)}</span></div>
         </div>
       </div>
 
       <div className="kpis">
         <Kpi n={k.open} label="open incidents" sub={`${k.critical} critical`} tone={k.critical ? 'bad' : ''} onClick={() => onKpi('map')} />
-        <Kpi n={k.unownedCritical} label="critical tasks" sub="with no owner" tone={k.unownedCritical ? 'bad' : ''} onClick={() => onKpi('tasks')} />
-        <Kpi n={k.decisions} label="decisions" sub="waiting for you" tone={k.decisions ? 'warn' : ''} onClick={() => onKpi('assistant-decisions')} />
-        <Kpi n={`${k.teamsFree}/${k.teams}`} label="teams" sub="available" onClick={() => onKpi('tasks')} />
-        <Kpi n={`${k.assetsUp}/${k.assets}`} label="assets" sub="operating" tone={k.assetsUp < k.assets * 0.6 ? 'warn' : ''} onClick={() => onKpi('cascade')} />
+        <Kpi n={k.onReserve} label="on reserve" sub="life-saving" tone={k.onReserve ? 'bad' : ''} onClick={() => onKpi('cascade')} />
+        <Kpi n={k.escalations} label="to escalate" sub="tasks" tone={k.escalations ? 'warn' : ''} onClick={() => onKpi('tasks')} />
+        <Kpi n={`${k.teamsFree}/${k.teams}`} label="teams free" sub="to send" onClick={() => onKpi('tasks')} />
+        <Kpi n={toRound} label="min to round" sub={`at ${hm(snap.cycle.next)}`} tone={k.waiting ? 'info' : ''} onClick={() => onKpi('tasks')} />
       </div>
 
       <div className="directives">
@@ -97,9 +88,10 @@ export default function TopBar({ snap, now, setNow, playing, setPlaying, speed, 
         {snap.directives.length === 0 && <span className="muted">None yet</span>}
         {snap.directives.map((d) => (
           <span key={d.id} className="directive" title={`${d.id}, issued ${hm(d.issuedAt)}`}>
-            <b>{sourceLabel(d.source)}</b> {d.text} <span className="muted">({d.zone === 'All' ? 'whole city' : d.zone}, {hm(d.issuedAt)})</span>
+            <b>{d.source}</b> {d.text} <span className="muted">({hm(d.issuedAt)})</span>
           </span>
         ))}
+        {standin && <span className="standin" title={world.meta.note}>Stand-in data, until Teams 1 and 2 deliver</span>}
       </div>
     </header>
   )

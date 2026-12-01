@@ -1,82 +1,61 @@
-// Risk / impact score, straight from the team's severity sheet:
+// Risk R for one incident:
 //
-//   D = (criticality / 5) x log10(1 + population) / log10(1 + max population) x (1 - resilience)
-//       for the incident's most-impacted asset
-//   K = sum over assets that depend on the affected assets of
-//       D_dependent x coupling x e^(-time_to_impact / 60)
-//   U = 1.0 if the soonest dependent is hit in < 30 min, 0.7 if < 2 h, 0.4 if < 6 h, else 0.2
-//   base = 100 x confidence x (0.5 D + 0.3 min(K, 1) + 0.2 U)
-//   risk = max(base, override floor)
+//   D = direct impact of the reported asset (criticality, people served, resilience) x how badly it is hit
+//   K = cascade: for every asset the incident reaches within the hop limit,
+//       its own D x its peak inoperability in the forecast x e^(-minutes until it is hit / 60)
+//   U = urgency: 1.0 if the next asset is hit in < 30 min, 0.7 if < 2 h, 0.4 if < 6 h, else 0.2
+//   R = 100 x confidence x (0.5 D + 0.3 min(K, 1) + 0.2 U)
 //
-// The score is recomputed from whatever reports have arrived so far, so it moves as the picture fills in.
+// Two floors:
+//   80  a life-saving consumer downstream is living on its reserve, or will lose supply in the forecast
+//   60  the report contradicts an official directive that is in force
 
-import { assets, assetById, deps } from './model.js'
-
-const maxPop = Math.max(...assets.map((a) => a.population_served))
-
-export const directImpact = (asset) =>
-  (asset.criticality / 5) *
-  (Math.log10(1 + asset.population_served) / Math.log10(1 + maxPop)) *
-  (1 - asset.resilience)
-
-export const D = Object.fromEntries(assets.map((a) => [a.id, directImpact(a)]))
+import { CONFIG } from './config.js'
+import { MIN } from './time.js'
 
 export const severityOf = (score) => (score >= 80 ? 'Critical' : score >= 60 ? 'High' : score >= 40 ? 'Medium' : 'Low')
-export const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 }
 
-const LIFE_SAFETY = /injured|wounded|rocket impact|explosion|leaving .*shelter|outside protected/i
+export function riskOf(world, S, proj, inc, t) {
+  const { wD, wK, wU, FLOOR_LIFE, FLOOR_DIRECTIVE } = CONFIG.RISK
+  const D = inc.asset ? world.D[inc.asset] * inc.impact : 0
+  const horizon = t + CONFIG.HORIZON_MIN * MIN
 
-// reports: the incident's linked reports that have been processed by now
-export function scoreIncident(incident, reports) {
-  const affected = [...new Set(reports.map((r) => r.asset_id).filter((id) => assetById[id]))]
-  const primary = affected.reduce((best, id) => (best == null || D[id] > D[best] ? id : best), null)
+  let K = 0
+  let soonest = Infinity
+  let life = null
+  const cascade = []
+  for (const [id, hop] of inc.reach) {
+    if (hop === 0) continue
+    const a = world.assetById[id]
+    const hitAt = S.q[id] >= CONFIG.DEGRADED_AT ? t : proj.hitAt[id] ?? null
+    const minutes = hitAt == null ? null : Math.max(0, (hitAt - t) / MIN)
+    const weight = hitAt == null ? 0 : world.D[id] * proj.peak[id] * Math.exp(-minutes / 60)
+    K += weight
+    if (minutes != null) soonest = Math.min(soonest, minutes)
+    cascade.push({ asset: id, hop, hitAt, peak: proj.peak[id], weight })
 
-  const edges = deps.filter((d) => affected.includes(d.on) && d.asset !== primary)
-  const cascade = edges.map((d) => ({
-    ...d,
-    weight: D[d.asset] * d.coupling * Math.exp(-d.tti / 60),
-  }))
-  // the sheet carries K with three decimals; do the same so the two always agree
-  const K = Math.round(cascade.reduce((sum, c) => sum + c.weight, 0) * 1000) / 1000
-  const soonest = cascade.length ? Math.min(...cascade.map((c) => c.tti)) : Infinity
-  const U = soonest < 30 ? 1 : soonest < 120 ? 0.7 : soonest < 360 ? 0.4 : 0.2
-
-  // several independent reports raise confidence: 1 - product of (1 - c)
-  const conf = reports.length
-    ? Math.round(Math.min(0.99, 1 - reports.reduce((p, r) => p * (1 - (r.confidence ?? 0)), 1)) * 100) / 100
-    : 0
-
-  const d = primary ? D[primary] : 0
-  const base = 100 * conf * (0.5 * d + 0.3 * Math.min(K, 1) + 0.2 * U)
-
-  // Override floors come from the sheet (80 life safety, 60 contradicts an official directive).
-  // They apply from the moment a report gives the reason for them.
-  let floor = null
-  const sheetFloor = incident.sheet?.override_floor
-  if (sheetFloor) {
-    const live = reports.filter((r) => r.verification_status !== 'debunked')
-    const triggered =
-      sheetFloor >= 80
-        ? live.some((r) => LIFE_SAFETY.test(r.description))
-        : reports.some((r) => r.verification_status === 'debunked')
-    const neverTriggers = !incident.allReports.some((r) =>
-      sheetFloor >= 80 ? LIFE_SAFETY.test(r.description) : r.verification_status === 'debunked',
-    )
-    if (triggered || neverTriggers) floor = { value: sheetFloor, reason: incident.sheet.override_reason }
+    // is a life-saving consumer on its reserve because of this?
+    if (a.life_critical) {
+      for (const e of world.inEdges[id]) {
+        const key = e.key
+        // only a supply the consumer holds a reserve for, and that runs from this incident to it
+        if (!e.buffer || S.bridged[key] != null || inc.reach.get(e.from) !== hop - 1) continue
+        const until = proj.lossAt[key] ?? null
+        if (S.draining[key] || (until != null && until <= horizon)) {
+          if (!life || (until ?? Infinity) < (life.until ?? Infinity)) life = { asset: id, resource: e.resource, until }
+        }
+      }
+    }
   }
+  const U = soonest < 30 ? 1 : soonest < 120 ? 0.7 : soonest < 360 ? 0.4 : 0.2
+  const conf = inc.credibility
+  const base = 100 * conf * (wD * D + wK * Math.min(K, 1) + wU * U)
+
+  let floor = null
+  const directive = world.directiveById[inc.contradicts]
+  if (directive && directive.issuedAt <= t) floor = { value: FLOOR_DIRECTIVE, kind: 'directive', directive: directive.id }
+  if (life) floor = { value: FLOOR_LIFE, kind: 'life', ...life }
 
   const score = Math.round(Math.max(base, floor?.value ?? 0) * 10) / 10
-  return {
-    score,
-    severity: severityOf(score),
-    D: d,
-    K,
-    U,
-    conf,
-    base,
-    floor,
-    primary,
-    affected,
-    cascade: cascade.sort((a, b) => b.weight - a.weight),
-  }
+  return { score, severity: severityOf(score), D, K, U, conf, base, floor, cascade: cascade.sort((a, b) => a.hop - b.hop || b.weight - a.weight) }
 }

@@ -3,8 +3,28 @@ import { hm } from '../engine/time.js'
 
 export const SEV_CLASS = { Critical: 'crit', High: 'high', Medium: 'med', Low: 'low' }
 
-// Turns "INC-04", "TSK-08", "CF-07", "REP-0019" inside a sentence into links the commander can follow.
-const ID = /\b(INC-\d+|TSK-\d+|CF-\d+|REP-\d+)\b/g
+// what the commander reads for each asset state
+export const STATUS = {
+  ok: { label: 'Working', tone: 'ok' },
+  at_risk: { label: 'At risk', tone: 'warn' },
+  reserve: { label: 'On reserve', tone: 'warn' },
+  degraded: { label: 'Degraded', tone: 'bad' },
+  down: { label: 'Out', tone: 'bad' },
+}
+
+export const TASK_STATE = {
+  waiting: 'Waiting for the next round',
+  en_route: 'On the way',
+  on_site: 'On site',
+  done: 'Done',
+  cancelled: 'No longer needed',
+}
+export const TASK_TYPE = { repair: 'Repair', protect: 'Protect', alert: 'Alert' }
+
+export const shortName = (name) => name.replace(/\s*\(.*\)$/, '').replace(/, Shkhuna /, ', ')
+
+// Turns "R-04" and "TSK-08" inside a sentence into links the commander can follow.
+const ID = /\b(R-\d+|TSK-\d+)\b/g
 export function Linked({ text, onRef }) {
   const parts = String(text).split(ID)
   return parts.map((p, i) =>
@@ -22,6 +42,11 @@ export function Sev({ level }) {
   return <span className={`sev sev-${SEV_CLASS[level]}`}>{level}</span>
 }
 
+// attack or fault, with the probability Team 2's engine gave it
+export function Kind({ label, p }) {
+  return <span className={`kind kind-${label}`}>{label} {Math.round(p * 100)}%</span>
+}
+
 export function RiskBar({ score, level }) {
   return (
     <span className="riskbar" aria-hidden="true">
@@ -31,28 +56,17 @@ export function RiskBar({ score, level }) {
   )
 }
 
-export function Due({ task }) {
-  if (task.state === 'done') return <span className="due due-done">done {hm(task.doneAt)}</span>
-  if (task.dueAt == null) return null
-  if (task.overdue) return <span className="due due-late">{-task.minutesLeft} min late</span>
-  return <span className={`due ${task.minutesLeft <= 10 ? 'due-soon' : ''}`}>due {hm(task.dueAt)} · {task.minutesLeft} min</span>
-}
-
-export const TASK_STATE = {
-  unassigned: 'No owner',
-  assigned: 'Assigned, not acknowledged',
-  acknowledged: 'Acknowledged',
-  in_progress: 'In progress',
-  done: 'Done',
-}
-
-// Admiralty-style grading as stored in the database: source reliability A-E, information credibility 1-6
-export function Grade({ report }) {
-  return (
-    <span className={`grade grade-${report.source_reliability}`} title={`Source reliability ${report.source_reliability}, information credibility ${report.info_credibility}`}>
-      {report.source_reliability}{report.info_credibility}
-    </span>
-  )
+// where a task stands, in a few words
+export function TaskLine({ task, snap }) {
+  const team = task.team ? snap.teamById[task.team]?.name : null
+  if (task.state === 'done') return <span className="due due-done">{team}, done {hm(task.doneAt)}</span>
+  if (task.state === 'cancelled') return <span className="due">no longer needed</span>
+  if (task.state === 'en_route') return <span className="due">{team}, arrives {hm(task.arriveAt)}, ready {hm(task.doneAt)}</span>
+  if (task.state === 'on_site') return <span className="due">{team} on site, ready {hm(task.doneAt)}</span>
+  if (task.escalate) return <span className="due due-late">{task.escalate}</span>
+  if (task.proposal) return <span className="due due-soon">{snap.teamById[task.proposal.team].name} leaves at {hm(snap.cycle.next)}{task.proposal.eta ? `, ${task.proposal.eta} min away` : ''}</span>
+  if (task.earliest) return <span className="due">{snap.teamById[task.earliest.team].name} is next free at {hm(task.earliest.startAt)}</span>
+  return null
 }
 
 export function useSize() {

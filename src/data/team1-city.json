@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "city": "Be'er Sheva",
+    "t0": "2026-12-01T18:00:00",
+    "standin": true,
+    "note": "Stand-in data written by Team 3 so the cascade and dispatch engine can run. Replace with Team 1's export.",
+    "street_view_asset": "LGT-DALET"
+  },
+  "assets": [
+    { "id": "WTR-SCADA", "name": "Mei Sheva water control system (SCADA)", "sector": "water", "owner": "municipal", "owner_name": "Mei Sheva", "lat": 31.2462, "lng": 34.7968, "criticality": 5, "population": 215000, "resilience": 0.3, "cyber": true },
+    { "id": "WTR-PS-N", "name": "North pumping station", "sector": "water", "owner": "municipal", "owner_name": "Mei Sheva", "lat": 31.2742, "lng": 34.7992, "criticality": 5, "population": 40000, "resilience": 0.2,
+      "buffers": [ { "resource": "power", "label": "generator fuel", "stock": 600, "unit": "L", "use_per_hour": 60 } ] },
+    { "id": "WTR-RES-N", "name": "North reservoir", "sector": "water", "owner": "municipal", "owner_name": "Mei Sheva", "lat": 31.2778, "lng": 34.8062, "criticality": 4, "population": 40000, "resilience": 0.3,
+      "buffers": [ { "resource": "water", "label": "reservoir", "stock": 800, "unit": "m³", "use_per_hour": 400 } ] },
+    { "id": "WTR-PS-S", "name": "South pumping station", "sector": "water", "owner": "municipal", "owner_name": "Mei Sheva", "lat": 31.2335, "lng": 34.7862, "criticality": 4, "population": 60000, "resilience": 0.5 },
+    { "id": "WTR-MAIN-NZ", "name": "Water main, Neve Ze'ev", "sector": "water", "owner": "municipal", "owner_name": "Mei Sheva", "lat": 31.2456, "lng": 34.7648, "criticality": 2, "population": 6000, "resilience": 0.5 },
+    { "id": "CON-NURSING", "name": "Nursing home, Shkhuna Dalet", "sector": "welfare", "owner": "external", "owner_name": "Nursing home operator", "lat": 31.2655, "lng": 34.7936, "criticality": 5, "population": 150, "resilience": 0.1, "life_critical": true, "consumer": true,
+      "buffers": [
+        { "resource": "water", "label": "roof tank", "stock": 2300, "unit": "L", "use_per_hour": 2250 },
+        { "resource": "power", "label": "generator fuel", "stock": 400, "unit": "L", "use_per_hour": 50 }
+      ] },
+    { "id": "CON-DIALYSIS", "name": "Dialysis clinic, Shkhuna Bet", "sector": "health", "owner": "external", "owner_name": "Clinic operator", "lat": 31.2578, "lng": 34.7858, "criticality": 5, "population": 60, "resilience": 0.1, "life_critical": true, "consumer": true,
+      "buffers": [
+        { "resource": "water", "label": "treatment water tank", "stock": 1200, "unit": "L", "use_per_hour": 800 },
+        { "resource": "power", "label": "generator fuel", "stock": 120, "unit": "L", "use_per_hour": 30 }
+      ] },
+    { "id": "CON-SOROKA", "name": "Soroka Medical Center", "sector": "health", "owner": "external", "owner_name": "Clalit", "lat": 31.2581, "lng": 34.8003, "criticality": 5, "population": 215000, "resilience": 0.8, "life_critical": true, "consumer": true,
+      "buffers": [ { "resource": "water", "label": "emergency water tanks", "stock": 500, "unit": "m³", "use_per_hour": 40 } ] },
+    { "id": "PWR-FDR-DALET", "name": "Dalet feeders, Substation North", "sector": "power", "owner": "external", "owner_name": "Israel Electric Corporation", "lat": 31.2628, "lng": 34.7942, "criticality": 5, "population": 42000, "resilience": 0.3 },
+    { "id": "COM-CELL-N", "name": "Cellular site, north", "sector": "comms", "owner": "external", "owner_name": "Cellular operator", "lat": 31.2668, "lng": 34.7986, "criticality": 4, "population": 25000, "resilience": 0.4, "consumer": true,
+      "buffers": [ { "resource": "power", "label": "battery", "stock": 100, "unit": "%", "use_per_hour": 25 } ] },
+    { "id": "IT-MUNI", "name": "Municipal network and servers", "sector": "it", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2519, "lng": 34.7913, "criticality": 4, "population": 215000, "resilience": 0.4, "cyber": true },
+    { "id": "COM-106", "name": "106 municipal call center", "sector": "comms", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2524, "lng": 34.7921, "criticality": 5, "population": 215000, "resilience": 0.2 },
+    { "id": "TRF-CTRL", "name": "Traffic control center", "sector": "traffic", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2511, "lng": 34.7929, "criticality": 4, "population": 120000, "resilience": 0.3, "cyber": true },
+    { "id": "TRF-RAGER", "name": "Traffic signals, Rager Blvd", "sector": "traffic", "owner": "municipal", "owner_name": "Municipality", "lat": 31.256, "lng": 34.7988, "criticality": 3, "population": 60000, "resilience": 0.2 },
+    { "id": "TRF-TUV", "name": "Traffic signal, Tuviyahu junction", "sector": "traffic", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2446, "lng": 34.7822, "criticality": 2, "population": 15000, "resilience": 0.4 },
+    { "id": "BNK-CENTRE", "name": "Bank branches and ATMs, city centre", "sector": "banking", "owner": "external", "owner_name": "Commercial banks", "lat": 31.2437, "lng": 34.7932, "criticality": 3, "population": 30000, "resilience": 0.4 },
+    { "id": "LGT-DALET", "name": "Street-lighting controller, Dalet", "sector": "lighting", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2641, "lng": 34.7912, "criticality": 2, "population": 18000, "resilience": 0.3 }
+  ],
+  "dependencies": [
+    { "consumer": "WTR-PS-N", "supplier": "WTR-SCADA", "resource": "control", "strength": 0.3 },
+    { "consumer": "WTR-PS-S", "supplier": "WTR-SCADA", "resource": "control", "strength": 0.3 },
+    { "consumer": "WTR-PS-N", "supplier": "PWR-FDR-DALET", "resource": "power", "strength": 1.0 },
+    { "consumer": "WTR-RES-N", "supplier": "WTR-PS-N", "resource": "water", "strength": 1.0 },
+    { "consumer": "CON-NURSING", "supplier": "WTR-RES-N", "resource": "water", "strength": 1.0 },
+    { "consumer": "CON-NURSING", "supplier": "PWR-FDR-DALET", "resource": "power", "strength": 1.0 },
+    { "consumer": "CON-DIALYSIS", "supplier": "WTR-RES-N", "resource": "water", "strength": 1.0 },
+    { "consumer": "CON-DIALYSIS", "supplier": "PWR-FDR-DALET", "resource": "power", "strength": 1.0 },
+    { "consumer": "CON-SOROKA", "supplier": "WTR-RES-N", "resource": "water", "strength": 0.5 },
+    { "consumer": "CON-SOROKA", "supplier": "COM-CELL-N", "resource": "comms", "strength": 0.3 },
+    { "consumer": "COM-CELL-N", "supplier": "PWR-FDR-DALET", "resource": "power", "strength": 1.0 },
+    { "consumer": "COM-106", "supplier": "IT-MUNI", "resource": "it", "strength": 0.8 },
+    { "consumer": "TRF-CTRL", "supplier": "IT-MUNI", "resource": "it", "strength": 0.7 },
+    { "consumer": "TRF-RAGER", "supplier": "TRF-CTRL", "resource": "control", "strength": 0.6 },
+    { "consumer": "TRF-RAGER", "supplier": "PWR-FDR-DALET", "resource": "power", "strength": 0.5 },
+    { "consumer": "TRF-TUV", "supplier": "TRF-CTRL", "resource": "control", "strength": 0.6 },
+    { "consumer": "LGT-DALET", "supplier": "IT-MUNI", "resource": "it", "strength": 0.6 },
+    { "consumer": "LGT-DALET", "supplier": "PWR-FDR-DALET", "resource": "power", "strength": 1.0 },
+    { "consumer": "BNK-CENTRE", "supplier": "COM-CELL-N", "resource": "comms", "strength": 0.4 },
+    { "consumer": "IT-MUNI", "supplier": "WTR-SCADA", "resource": "network", "strength": 0.6, "delay_min": 30 },
+    { "consumer": "TRF-CTRL", "supplier": "IT-MUNI", "resource": "network", "strength": 0.5, "delay_min": 10 }
+  ],
+  "teams": [
+    { "id": "T-WTR-1", "name": "Mei Sheva field crew 1", "org": "municipal", "skills": ["water_repair"], "lat": 31.2425, "lng": 34.8032, "speed_kmh": 35 },
+    { "id": "T-WTR-2", "name": "Mei Sheva field crew 2", "org": "municipal", "skills": ["water_repair"], "lat": 31.2425, "lng": 34.8032, "speed_kmh": 35 },
+    { "id": "T-TNK-1", "name": "Water tanker 1", "org": "municipal", "skills": ["water_tanker"], "lat": 31.2392, "lng": 34.8012, "speed_kmh": 30 },
+    { "id": "T-GEN-1", "name": "Generator crew", "org": "municipal", "skills": ["generator"], "lat": 31.2392, "lng": 34.8012, "speed_kmh": 30 },
+    { "id": "T-CERT", "name": "Municipal cyber response team", "org": "municipal", "skills": ["cyber_response"], "lat": 31.2519, "lng": 34.7913, "speed_kmh": 35 },
+    { "id": "T-IT", "name": "Municipal IT recovery", "org": "municipal", "skills": ["it_recovery", "cyber_response"], "lat": 31.2519, "lng": 34.7913, "speed_kmh": 35 },
+    { "id": "T-TRF", "name": "Traffic signal technicians", "org": "municipal", "skills": ["traffic_tech"], "lat": 31.2392, "lng": 34.8012, "speed_kmh": 35 },
+    { "id": "T-SPK", "name": "Spokesperson and 106 desk", "org": "municipal", "skills": ["public_alert"], "lat": 31.2522, "lng": 34.7917, "desk": true },
+    { "id": "T-OPS", "name": "Operations desk (liaison)", "org": "municipal", "skills": ["liaison"], "lat": 31.2521, "lng": 34.7915, "desk": true }
+  ],
+  "directives": [
+    { "id": "DIR-01", "issued_at": "2026-12-01T18:45:00", "source": "Mei Sheva and Ministry of Health", "text": "Tap water is safe to drink. Expect low pressure in the northern neighbourhoods." }
+  ]
+}

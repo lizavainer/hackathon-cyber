@@ -1,0 +1,91 @@
+{
+  "meta": {
+    "standin": true,
+    "note": "Stand-in for Team 2's output: every report with its attack-or-fault score history. Replace with the real file."
+  },
+  "reports": [
+    { "id": "R-01", "time": "2026-12-01T18:07:00", "asset_id": "WTR-MAIN-NZ", "title": "Water main leak, Neve Ze'ev",
+      "text": "Burst pipe in the street, water running on the road, low pressure in the nearby buildings.",
+      "source": "Resident call, confirmed by field crew", "impact": 0.6, "credibility": 0.9,
+      "score_history": [ { "at": "2026-12-01T18:07:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Visible physical cause: burst pipe", "llr": -1.5 },
+        { "group": "history", "text": "Pipe segment is 41 years old, 3 leaks in the last 24 months", "llr": -1.2 } ] } ] },
+    { "id": "R-02", "time": "2026-12-01T18:16:00", "asset_id": "TRF-TUV", "title": "Traffic signal flashing amber, Tuviyahu junction",
+      "text": "The signal at the Tuviyahu junction went to flashing amber.",
+      "source": "Traffic control center", "impact": 0.4, "credibility": 0.95,
+      "score_history": [ { "at": "2026-12-01T18:16:00", "prior_p": 0.03, "signals": [
+        { "group": "maintenance", "text": "Inside a logged maintenance window for this junction", "llr": -2.5 } ] } ] },
+    { "id": "R-03", "time": "2026-12-01T18:32:00", "asset_id": "WTR-SCADA", "title": "Ransomware on the water control system",
+      "text": "Operator screens in the Mei Sheva control room are locked and show a ransom note. Operators cannot see or control the pumps.",
+      "source": "Mei Sheva control room", "impact": 1.0, "credibility": 0.98,
+      "score_history": [ { "at": "2026-12-01T18:32:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Ransom note on the operator screens", "llr": 6.0 },
+        { "group": "report", "text": "Several workstations locked at the same moment", "llr": 2.0 },
+        { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities two hours earlier", "llr": 1.0 } ] } ] },
+    { "id": "R-04", "time": "2026-12-01T18:36:00", "asset_id": "WTR-PS-N", "title": "Pumps stopped at the North pumping station",
+      "text": "All three pumps are stopped and do not answer remote commands. No mechanical alarm on site.",
+      "source": "Mei Sheva field telemetry", "impact": 1.0, "credibility": 0.95,
+      "score_history": [ { "at": "2026-12-01T18:36:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Pumps ignore remote commands, no mechanical alarm", "llr": 1.5 },
+        { "group": "report", "text": "Station unreachable from the control room", "llr": 0.8 },
+        { "group": "time", "text": "4 minutes after confirmed ransomware on the system that controls it", "llr": 3.0 },
+        { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] } ] },
+    { "id": "R-05", "time": "2026-12-01T18:52:00", "asset_id": null, "title": "Fake message: \"the tap water is poisoned\"",
+      "text": "A message spreading on WhatsApp and Telegram says hackers poisoned the tap water and nobody should drink it.",
+      "source": "106 calls and social media monitoring", "impact": 0, "credibility": 0.9, "contradicts_directive": "DIR-01",
+      "score_history": [ { "at": "2026-12-01T18:52:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Contradicts the official directive issued 7 minutes earlier", "llr": 2.5 },
+        { "group": "time", "text": "20 minutes after confirmed ransomware on the water system", "llr": 2.0 },
+        { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] } ] },
+    { "id": "R-06", "time": "2026-12-01T19:01:00", "asset_id": "IT-MUNI", "title": "Ransomware on the municipal servers",
+      "text": "File servers at City Hall are encrypting. The ransom note is the same as at the water utility.",
+      "source": "Municipal IT", "impact": 0.8, "credibility": 0.95,
+      "score_history": [ { "at": "2026-12-01T19:01:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Files encrypting, same ransom note as the water utility", "llr": 6.0 },
+        { "group": "network", "text": "Shares a domain with the water utility's engineering workstations", "llr": 1.5 },
+        { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] } ] },
+    { "id": "R-07", "time": "2026-12-01T19:08:00", "asset_id": "TRF-CTRL", "title": "Traffic control center lost its signal controllers",
+      "text": "All signal controllers dropped off the traffic control system at once. Junctions are falling back to flashing amber.",
+      "source": "Traffic control center", "impact": 0.9, "credibility": 0.9,
+      "score_history": [ { "at": "2026-12-01T19:08:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "All controllers dropped at once, no power loss on site", "llr": 1.5 },
+        { "group": "network", "text": "Runs on the municipal network that is being encrypted", "llr": 2.6 },
+        { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] } ] },
+    { "id": "R-08", "time": "2026-12-01T19:14:00", "asset_id": "PWR-FDR-DALET", "title": "Dalet feeders tripped, substation remote terminal silent",
+      "text": "The remote terminal at Substation North stopped answering and the Dalet feeders tripped. Crews are switching by hand. Estimated 90 minutes.",
+      "source": "Israel Electric Corporation", "impact": 1.0, "credibility": 0.95, "expected_fix_min": 90,
+      "score_history": [
+        { "at": "2026-12-01T19:14:00", "prior_p": 0.03, "signals": [
+          { "group": "report", "text": "Remote terminal went silent before the trip", "llr": 1.0 },
+          { "group": "time", "text": "42 minutes after ransomware in the same part of the city", "llr": 1.5 },
+          { "group": "network", "text": "Different owner and a separate network", "llr": -0.5 },
+          { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] },
+        { "at": "2026-12-01T19:26:00", "prior_p": 0.03, "signals": [
+          { "group": "report", "text": "Remote terminal went silent before the trip", "llr": 1.0 },
+          { "group": "time", "text": "Fourth sector hit within one hour", "llr": 2.8 },
+          { "group": "network", "text": "Different owner and a separate network", "llr": -0.5 },
+          { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] }
+      ] },
+    { "id": "R-09", "time": "2026-12-01T19:25:00", "asset_id": "BNK-CENTRE", "title": "ATMs and card payments down, city centre",
+      "text": "ATMs at the city-centre branches are offline and card payments are failing. The clearing gateway cannot be reached.",
+      "source": "Bank security desk", "impact": 0.7, "credibility": 0.85,
+      "score_history": [ { "at": "2026-12-01T19:25:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Clearing gateway unreachable", "llr": 0.8 },
+        { "group": "time", "text": "Fifth sector hit within one hour", "llr": 2.5 },
+        { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] } ] },
+    { "id": "R-10", "time": "2026-12-01T19:33:00", "asset_id": "WTR-PS-S", "title": "Vibration alarm, South pumping station",
+      "text": "Pump 2 at the South pumping station raised a vibration alarm and was taken off line. Pumps 1 and 3 are running.",
+      "source": "Mei Sheva field telemetry", "impact": 0.3, "credibility": 0.9,
+      "score_history": [ { "at": "2026-12-01T19:33:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Vibration pattern matches bearing wear", "llr": -1.5 },
+        { "group": "history", "text": "The same bearing was flagged at the last inspection", "llr": -1.0 },
+        { "group": "time", "text": "During an ongoing attack on the same utility", "llr": 2.0 } ] } ] },
+    { "id": "R-11", "time": "2026-12-01T19:40:00", "asset_id": "LGT-DALET", "title": "Street-lighting controller unreachable, Dalet",
+      "text": "The street-lighting controller for Dalet does not answer. The lighting cabinets cannot be switched from the control room.",
+      "source": "Municipal operations", "impact": 1.0, "credibility": 0.9,
+      "score_history": [ { "at": "2026-12-01T19:40:00", "prior_p": 0.03, "signals": [
+        { "group": "report", "text": "Controller unreachable, cabinets not responding", "llr": 1.2 },
+        { "group": "network", "text": "Runs on the municipal network that is being encrypted", "llr": 3.0 },
+        { "group": "threat", "text": "A hacktivist channel claimed an attack on Israeli water utilities", "llr": 1.0 } ] } ] }
+  ]
+}

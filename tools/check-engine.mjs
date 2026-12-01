@@ -1,75 +1,96 @@
 #!/usr/bin/env node
-// Checks the decision engine against the database.   npm run check
-//
-// 1. the live risk score must reproduce the team's severity sheet for every incident
-// 2. the asset states read out of the report text must match what the reports say
-// 3. the assistant must find the facts the challenge brief asks for
+// Checks Team 3's engine against its five tasks.   npm run check   (needs only Node)
 
-import * as M from '../src/engine/model.js'
-import { snapshot } from '../src/engine/snapshot.js'
-import { brief, decisions, nextHour, unownedTasks, answer, SUGGESTED } from '../src/engine/advisor.js'
-import { whatIf } from '../src/engine/cascade.js'
-import { hm } from '../src/engine/time.js'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createWorld } from '../src/engine/world.js'
+import { snapshot, whatIf, duration } from '../src/engine/simulate.js'
+import { brief, answer, SUGGESTED } from '../src/engine/advisor.js'
+import { CONFIG } from '../src/engine/config.js'
+import { hm, MIN } from '../src/engine/time.js'
+
+const dir = join(dirname(fileURLToPath(import.meta.url)), '../src/data')
+const read = (f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))
+const city = read('team1-city.json')
+const reports = read('team2-reports.json').reports
+const world = createWorld(city, reports)
+const day = city.meta.t0.slice(0, 10)
+const at = (clock) => Date.parse(`${day}T${clock}:00Z`)
 
 let failed = 0
 const check = (ok, label, detail = '') => {
   if (!ok) failed++
-  console.log(`${ok ? '  ok  ' : '  FAIL'} ${label}${detail ? `  ${detail}` : ''}`)
+  console.log(`${ok ? '  ok  ' : '  FAIL'} ${label}${detail ? `  (${detail})` : ''}`)
 }
 
-const end = snapshot(M.T_DATA_END)
+console.log('\n1. DIIM step and reserve clocks, up to 2 hops')
+const s1 = snapshot(world, at('18:38'))
+const pumps = s1.incidentById['R-04']
+const scada = s1.incidentById['R-03']
+check(Math.max(...pumps.reach.map((r) => r.hop)) === CONFIG.CASCADE_HOPS, 'an incident is followed exactly 2 dependency steps', pumps.reach.map((r) => `${r.asset}:${r.hop}`).join(' '))
+check(pumps.reach.some((r) => r.asset === 'CON-NURSING') && !scada.reach.some((r) => r.asset === 'CON-NURSING'), 'the nursing home is 2 steps from the pumps and out of reach of the SCADA report (3 steps)')
+check(s1.assets.every((a) => a.q >= 0 && a.q <= 1), 'every inoperability stays between 0 and 1')
+check(s1.clocks.every((c) => c.chain.length <= 3), 'every clock is explained by at most 2 steps upstream')
+const spread = snapshot(world, at('18:45')).assetById['IT-MUNI']
+check(spread.hitAt != null && Math.abs(spread.hitAt - at('19:01')) <= 10 * MIN, 'the attack is forecast to spread to the municipal network before it is reported', `forecast ${hm(spread.hitAt)}, reported 19:01`)
 
-console.log('\nRisk score against the severity sheet')
-for (const i of end.incidents) {
-  const sheet = M.incidentById[i.id].sheet
-  if (!sheet || sheet.risk_score == null) continue
-  const same = Math.abs(i.risk.score - sheet.risk_score) < 0.05 && i.risk.severity === sheet.severity && i.risk.primary === sheet.primary_asset
-  check(same, `${i.id} ${String(i.risk.score).padStart(5)} ${i.risk.severity.padEnd(8)}`, same ? '' : `sheet says ${sheet.risk_score} ${sheet.severity} on ${sheet.primary_asset}`)
+console.log('\n5. The nursing home gets "about 3 hours of water" from calculation')
+const nursing = s1.clocks.find((c) => c.asset === 'CON-NURSING' && c.resource === 'water')
+check(nursing && duration(nursing.minutesLeft) === 'about 3 h', 'the clock reads "about 3 h"', nursing ? `${nursing.minutesLeft} min, until ${hm(nursing.emptyAt)}` : 'no clock')
+console.log(`         ${nursing.chain.map((c) => c.text + (c.until ? ` → ${hm(c.until)}` : '')).join('\n         ')}`)
+const bigger = structuredClone(city)
+bigger.assets.find((a) => a.id === 'CON-NURSING').buffers.find((b) => b.resource === 'water').stock *= 2
+const n2 = snapshot(createWorld(bigger, reports), at('18:38')).clocks.find((c) => c.asset === 'CON-NURSING' && c.resource === 'water')
+check(n2.minutesLeft - nursing.minutesLeft >= 55 && n2.minutesLeft - nursing.minutesLeft <= 68, 'doubling the roof tank in the data adds about an hour: the number is computed, not typed', `${nursing.minutesLeft} → ${n2.minutesLeft} min`)
+
+console.log('\n2. Risk R with the two floors')
+check(pumps.risk.score === 80 && pumps.risk.floor?.kind === 'life' && pumps.risk.base < 80, 'life-saving consumer on its reserve: at least 80', `base ${pumps.risk.base.toFixed(1)} raised to ${pumps.risk.score}`)
+const fake = snapshot(world, at('18:55')).incidentById['R-05']
+check(fake.risk.score === 60 && fake.risk.floor?.kind === 'directive', 'contradicts an official directive: at least 60', `base ${fake.risk.base.toFixed(1)} raised to ${fake.risk.score}`)
+const late = snapshot(world, at('19:45'))
+const ordinary = late.incidents.filter((i) => ['R-01', 'R-02', 'R-10'].includes(i.id))
+check(ordinary.every((i) => i.label === 'fault' && i.risk.score < 20), 'ordinary faults stay low', ordinary.map((i) => `${i.id} ${Math.round(i.p * 100)}% R ${i.risk.score}`).join(', '))
+check(late.ranked[0].label === 'attack', 'an attack tops the queue', `${late.ranked[0].id} R ${late.ranked[0].risk.score}`)
+
+console.log('\n3. Repair, protect and alert tasks by owner')
+const tasks = late.tasks
+const ownerOf = (t) => world.assetById[t.asset]?.owner
+check(tasks.filter((t) => t.type === 'repair' && ownerOf(t) === 'municipal').every((t) => t.skill !== 'liaison'), 'city-owned asset: the city sends its own crew')
+check(tasks.filter((t) => t.type === 'repair' && ownerOf(t) === 'external').every((t) => t.skill === 'liaison'), 'external owner: the city chases the owner instead of repairing')
+check(['repair', 'protect', 'alert'].every((type) => tasks.some((t) => t.type === type)), 'all three kinds of task are created', ['repair', 'protect', 'alert'].map((type) => `${tasks.filter((t) => t.type === type).length} ${type}`).join(', '))
+check(tasks.filter((t) => t.type === 'protect').every((t) => world.assetById[t.asset].consumer), 'protect tasks go to critical consumers only')
+
+console.log('\n4. Team matching and greedy dispatch every 10 minutes')
+const sent = tasks.filter((t) => t.dispatchedAt != null)
+check(sent.every((t) => t.dispatchedAt % (CONFIG.DISPATCH_EVERY_MIN * MIN) === 0), 'teams leave only on the 10-minute round', [...new Set(sent.map((t) => hm(t.dispatchedAt)))].join(' '))
+check(sent.every((t) => world.teamById[t.team].skills.includes(t.skill)), 'every team sent has the skill the task needs')
+const overlap = sent.some((a) => sent.some((b) => a !== b && a.team === b.team && a.dispatchedAt < b.doneAt && b.dispatchedAt < a.doneAt))
+check(!overlap, 'no team is on two tasks at once')
+const noSkill = late.escalations.find((t) => t.noSkill)
+check(Boolean(noSkill), 'a task no team can do is marked for escalation', noSkill ? `${noSkill.id}: ${noSkill.escalate}` : '')
+const busy = snapshot(world, at('19:20')).escalations.find((t) => !t.noSkill)
+check(Boolean(busy), 'a task whose teams are all busy for too long is marked too', busy ? `${busy.id}: ${busy.escalate}` : '')
+const first = snapshot(world, at('18:41')).tasks.find((t) => t.type === 'protect' && t.asset === 'CON-NURSING')
+check(first?.team === 'T-TNK-1' && first.doneAt < first.deadline, 'the tanker reaches the nursing home before its water runs out', `ready ${hm(first.doneAt)}, deadline ${hm(first.deadline)}`)
+const override = snapshot(world, at('18:39'), [{ at: at('18:38'), type: 'dispatch', task: 'TSK-07', team: 'T-TNK-1' }]).tasks.find((t) => t.id === 'TSK-07')
+check(override.by === 'commander' && override.dispatchedAt === at('18:38'), 'the commander can send a team before the round')
+
+console.log('\nWhole run')
+let ok = true
+for (let t = world.t0; t <= world.tEnd; t += MIN) {
+  try {
+    const s = snapshot(world, t)
+    brief(s)
+    for (const q of SUGGESTED) answer(s, q)
+  } catch (e) {
+    ok = false
+    console.log(`         ${hm(t)}: ${e.message}`)
+    break
+  }
 }
-
-console.log('\nAsset state read from the reports (at the last report)')
-const expected = {
-  'A-PWR-SS7': 'degraded', 'A-PWR-SS4': 'ok', 'A-WTR-PS3': 'down', 'A-WTR-TANK-N': 'degraded', 'A-WTR-MAIN-NZ': 'down',
-  'A-IT-SCADA': 'ok', 'A-IT-MUNI': 'compromised', 'A-IT-MAIL': 'compromised', 'A-COM-106': 'degraded', 'A-COM-CT12': 'backup',
-  'A-HLT-SOROKA': 'ok', 'A-SHL-D12': 'exposed', 'A-SCH-DALET': 'exposed', 'A-RES-DALET': 'impacted',
-  'A-TRF-RAGER': 'down', 'A-TRF-DALET': 'down', 'A-TRN-NORTH': 'ok',
-}
-for (const [id, status] of Object.entries(expected)) {
-  if (!end.assetById[id]) continue
-  check(end.assetById[id].status === status, `${id.padEnd(15)} ${status}`, end.assetById[id].status === status ? '' : `got ${end.assetById[id].status}`)
-}
-
-console.log('\nWhat the challenge brief asks the assistant for')
-const nh = nextHour(end)
-const critical = end.ranked.filter((i) => i.risk.severity === 'Critical')
-const unownedCritical = end.unowned.filter((t) => t.priority === 'critical')
-check(critical.length === 3, 'three critical incidents', critical.map((i) => i.id).join(', '))
-check(nh.services.length === 2, 'two services expected to be hit in the next hour', nh.services.map((f) => `${f.asset} ${hm(f.eta)}`).join(', '))
-check(unownedCritical.length === 4, 'four critical tasks with no owner', unownedCritical.map((t) => t.id).join(', '))
-check(decisions(end).length === 3, 'three decisions waiting for the commander', decisions(end).map((d) => d.id).join(', '))
-check(unownedTasks(end).every((u) => u.options.length > 0), 'every unowned task has a suggested team', unownedTasks(end).map((u) => `${u.task.id}→${u.options[0]?.team}`).join(', '))
-check(brief(end).items.length >= 5, 'the brief has its sections', brief(end).items.map((i) => i.key).join(', '))
-check(SUGGESTED.every((q) => answer(end, q)?.lines?.length > 0), 'all seven commander questions get an answer')
-check(whatIf('A-PWR-SS7').length === 9, 'losing Substation 7 reaches nine assets', whatIf('A-PWR-SS7').map((x) => `${x.asset}+${x.minutes}`).join(' '))
-
-console.log('\nReplay')
-const early = snapshot(Date.parse('2026-11-30T10:10:00Z'))
-check(early.forecast.some((f) => f.asset === 'A-IT-MUNI'), 'at 10:10 the phishing already flags the municipal network, ten minutes before the ransomware')
-let previous = -1
-let monotonic = true
-for (let t = M.T_START; t <= M.T_END; t += 60_000) {
-  const s = snapshot(t)
-  if (s.reports.length < previous) monotonic = false
-  previous = s.reports.length
-  brief(s)
-  decisions(s)
-  for (const q of SUGGESTED) answer(s, q)
-}
-check(monotonic, `every minute from ${hm(M.T_START)} to ${hm(M.T_END)} builds a picture without errors`)
-
-// a commander action must show up in the picture
-const withAction = snapshot(M.T_DATA_END + 120_000, [{ id: 'ACT-1', type: 'assign', at: M.T_DATA_END, task: 'TSK-08', team: 'T-02' }])
-check(withAction.tasks.find((t) => t.id === 'TSK-08').owner === 'T-02', 'assigning a team changes the picture')
+check(ok, `every minute from ${hm(world.t0)} to ${hm(world.tEnd)} builds a picture without errors`)
+check(whatIf(world, late, 'PWR-FDR-DALET').length >= 5, '"what if" works for any asset')
 
 console.log(failed ? `\n${failed} check(s) failed\n` : '\nAll checks passed\n')
 process.exit(failed ? 1 : 0)

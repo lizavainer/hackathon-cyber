@@ -8,11 +8,12 @@ const M_PER_LNG = 111_320 * Math.cos((ORIGIN.lat * Math.PI) / 180)
 
 // lat/lng -> metres east (x) and north (y) of the origin
 export const toXY = (lat, lng) => [(lng - ORIGIN.lng) * M_PER_LNG, (lat - ORIGIN.lat) * M_PER_LAT]
+export const fromXY = (x, y) => [ORIGIN.lat + y / M_PER_LAT, ORIGIN.lng + x / M_PER_LNG]
 
-// name, centre, radius in metres, how built-up it is, and which substation feeds it when the reports say so
+// name, centre, radius in metres, how built-up it is, and (stand-in) which power asset feeds it
 export const NEIGHBOURHOODS = [
-  { name: 'Dalet', lat: 31.2642, lng: 34.7925, r: 430, density: 1, fedBy: 'A-PWR-SS7' },
-  { name: 'Bet', lat: 31.258, lng: 34.784, r: 400, density: 1, fedBy: 'A-PWR-SS7' },
+  { name: 'Dalet', lat: 31.2642, lng: 34.7925, r: 430, density: 1, fedBy: 'PWR-FDR-DALET' },
+  { name: 'Bet', lat: 31.258, lng: 34.784, r: 400, density: 1, fedBy: 'PWR-FDR-DALET' },
   { name: 'Gimel', lat: 31.2545, lng: 34.8068, r: 380, density: 0.9 },
   { name: 'Ramot', lat: 31.2728, lng: 34.8078, r: 520, density: 0.8 },
   { name: 'Vav', lat: 31.269, lng: 34.781, r: 420, density: 0.8 },
@@ -38,15 +39,6 @@ export const ROADS = [
   { name: 'Route 25', kind: 'highway', label: [31.2362, 34.767], pts: [[31.2335, 34.748], [31.2362, 34.772], [31.2372, 34.7902], [31.2352, 34.81], [31.2318, 34.83]] },
   { name: 'Israel Railways', kind: 'rail', label: [31.2738, 34.8118], pts: [[31.286, 34.8128], [31.272, 34.8106], [31.262, 34.8088], [31.2522, 34.8036], [31.2432, 34.7988], [31.2358, 34.7952], [31.2275, 34.8]] },
 ]
-
-// operational zones used by the database (teams and reports carry a zone)
-export const ZONE_LABELS = [
-  { name: 'North', lat: 31.278, lng: 34.787 },
-  { name: 'Centre', lat: 31.2488, lng: 34.8005 },
-  { name: 'West', lat: 31.2498, lng: 34.7575 },
-  { name: 'South', lat: 31.229, lng: 34.787 },
-]
-export const NORTH_ZONE_EDGE = 31.2548 // reports north of this line carry zone "North"
 
 export const VIEWS = {
   city: { lat: 31.2562, lng: 34.7885, dist: 7900, az: -0.2, el: 0.96 },
