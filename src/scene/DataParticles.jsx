@@ -8,7 +8,8 @@ const COUNT = 700
 const TOP = 22
 
 // Small glowing dots drifting upward, plus a few floating data readouts
-export default function DataParticles() {
+// labels: optional texts for the floating readouts (up to five)
+export default function DataParticles({ labels }) {
   const points = useRef()
   const { positions, speeds } = useMemo(() => {
     const rand = mulberry32(3)
@@ -32,13 +33,9 @@ export default function DataParticles() {
     points.current.geometry.attributes.position.needsUpdate = true
   })
 
-  const readouts = [
-    { p: [-18, 13, -16], t: '92,560' },
-    { p: [14, 16, -22], t: '35,000' },
-    { p: [26, 9, 15], t: 'LUX 41' },
-    { p: [-30, 10, 18], t: '9,124' },
-    { p: [6, 19, 24], t: 'C-1 OK' },
-  ]
+  const spots = [[-18, 13, -16], [14, 16, -22], [26, 9, 15], [-30, 10, 18], [6, 19, 24]]
+  const texts = labels ?? ['92,560', '35,000', 'LUX 41', '9,124', 'C-1 OK']
+  const readouts = spots.map((p, i) => ({ p, t: texts[i] })).filter((r) => r.t)
 
   return (
     <group>

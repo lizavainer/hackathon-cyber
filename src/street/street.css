@@ -1,0 +1,82 @@
+/* The 3D street drill-down. Same holographic look as the original street view, scoped to .street. */
+.street {
+  --st-cyan: #56d6ff;
+  --st-cyan-dim: #2a8fc4;
+  --st-red: #ff4060;
+  --st-muted: #7ea3be;
+  --st-glass: rgba(6, 28, 48, 0.62);
+  --st-border: rgba(86, 214, 255, 0.25);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #020a14;
+  color: #cfefff;
+}
+.street-loading { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #020a14; color: #7ea3be; }
+
+.st-title { position: absolute; top: 22px; left: 28px; pointer-events: none; }
+.st-kicker { font-size: 12px; color: var(--st-cyan); }
+.st-name { font-size: 32px; font-weight: 300; letter-spacing: 0.02em; text-shadow: 0 0 18px rgba(86, 214, 255, 0.6); }
+.st-sub { font-size: 13px; color: var(--st-muted); }
+.st-back { position: absolute; left: 28px; bottom: 24px; z-index: 20; padding: 8px 14px; border-radius: 6px; background: rgba(86, 214, 255, 0.18); border: 1px solid var(--st-cyan); color: #eaf9ff; }
+.st-back:hover { background: rgba(86, 214, 255, 0.32); }
+
+.st-panel { z-index: 20; position: absolute; top: 18px; right: 18px; bottom: 18px; width: 350px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; font-size: 13px; }
+.st-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.st-stat, .st-card { background: var(--st-glass); border: 1px solid var(--st-border); backdrop-filter: blur(6px); }
+.st-stat { border-radius: 8px; padding: 10px; }
+.st-stat-value { font-size: 24px; color: var(--st-cyan); }
+.st-stat-label { font-size: 11.5px; color: var(--st-muted); }
+.st-stat-bad .st-stat-value { color: var(--st-red); text-shadow: 0 0 10px rgba(255, 64, 96, 0.7); }
+
+.st-card { border-radius: 10px; padding: 14px; }
+.st-card-incident { border-color: rgba(255, 64, 96, 0.45); box-shadow: 0 0 24px rgba(255, 64, 96, 0.12); }
+.st-card-bad { border-color: rgba(255, 64, 96, 0.6); }
+.st-card h2 { font-size: 16px; font-weight: 500; margin: 8px 0 10px; }
+.st-card h3 { font-size: 12px; font-weight: 600; color: var(--st-cyan); margin: 14px 0 6px; }
+.st-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-sev { background: var(--st-red); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+.st-muted { color: var(--st-muted); }
+.st-risk { display: flex; align-items: center; gap: 8px; }
+.st-bar { flex: 1; height: 6px; background: rgba(86, 214, 255, 0.12); border-radius: 3px; overflow: hidden; }
+.st-bar > div { height: 100%; background: linear-gradient(90deg, #ffb020, var(--st-red)); }
+
+.st-list li { display: grid; grid-template-columns: 12px 52px 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.st-list li:hover, .st-list li.active { background: rgba(255, 64, 96, 0.14); }
+.st-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-red); box-shadow: 0 0 8px var(--st-red); }
+.st-since { font-family: ui-monospace, monospace; color: var(--st-cyan-dim); font-size: 12px; }
+.st-timeline li { padding: 4px 0; line-height: 1.4; }
+.st-timeline .st-since { margin-right: 6px; }
+.st-src { font-size: 11px; border: 1px solid var(--st-border); border-radius: 3px; padding: 0 4px; color: var(--st-cyan); }
+.st-actions { padding-left: 18px; line-height: 1.5; list-style: decimal; }
+.st-card dl { display: grid; grid-template-columns: 70px 1fr; gap: 4px 10px; margin: 10px 0 0; }
+.st-card dt { color: var(--st-muted); }
+.st-cap { text-transform: capitalize; }
+.st-close { background: none; border: none; color: var(--st-muted); font-size: 20px; line-height: 1; cursor: pointer; }
+
+.st-legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 11.5px; margin-top: auto; }
+.st-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.st-lg-ok { background: var(--st-cyan); box-shadow: 0 0 6px var(--st-cyan); }
+.st-lg-bad { background: var(--st-red); box-shadow: 0 0 6px var(--st-red); }
+
+/* labels inside the 3D scene (class names come from the scene components) */
+.street .tag {
+  display: block;
+  white-space: nowrap;
+  font: 600 10px ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  color: var(--st-cyan);
+  background: rgba(2, 10, 20, 0.75);
+  border: 1px solid var(--st-border);
+  padding: 2px 6px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.street .tag-bad { color: #ffd0d8; border-color: var(--st-red); box-shadow: 0 0 10px rgba(255, 64, 96, 0.5); }
+.street .tag-selected { background: var(--st-red); color: #fff; border-color: #fff; font-size: 12px; }
+.street .readout { font: 11px ui-monospace, monospace; color: rgba(120, 220, 255, 0.55); pointer-events: none; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .st-panel { top: auto; left: 12px; right: 12px; width: auto; max-height: 45%; }
+  .st-name { font-size: 24px; }
+}
