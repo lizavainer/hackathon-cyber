@@ -47,6 +47,11 @@ export function Kind({ label, p }) {
   return <span className={`kind kind-${label}`}>{label} {Math.round(p * 100)}%</span>
 }
 
+// CISA Cyber Incident Severity Schema level, in its colour
+export function Cisa({ cisa }) {
+  return <span className={`cisa cisa-${cisa.color}`} title={`CISA severity ${cisa.score}${cisa.raised ? `, raised from ${cisa.baseLevel}` : ''}`}>CISA {cisa.level}</span>
+}
+
 export function RiskBar({ score, level }) {
   return (
     <span className="riskbar" aria-hidden="true">

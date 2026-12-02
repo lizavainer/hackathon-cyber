@@ -51,6 +51,11 @@ npm run build      # production build in dist/
    directive). The attack spreads to the municipal servers, traffic, power and the banks.
 6. At about 19:20, **To escalate** shows a task no team can do and a task whose teams are all busy.
 7. **Ask** the assistant "Who is running out of what?".
+8. **Cyber or fault.** Drag to 19:50-20:05. Sirens sound in three neighbourhoods (R-12) and, two
+   minutes later, a pole falls on Rager Blvd south (R-13). Open each: the sirens climb from 51% to
+   99% attack as evidence arrives; the pole drops to under 1% and goes to the electric company, not
+   the cyber team. At 20:00 the Old City chlorine dosing is tampered with (R-14): CISA High, raised
+   to Severe because drinking water is a direct health threat.
 
 Space bar plays and pauses. On the map: drag to pan, scroll to zoom. "Real map" and "Holographic"
 switch the base map.
@@ -65,6 +70,11 @@ switch the base map.
   already sent and the repair times owners have promised; it produces "covered" and "expected back".
 - **Risk.** `R = 100 x confidence x (0.5 D + 0.3 K + 0.2 U)`, at least 80 when a life-saving consumer
   is on its reserve, at least 60 when the report contradicts an official directive.
+- **Attack or fault.** Bayes in log-odds: a base rate (5%, or 15% when the threat level is raised)
+  plus ln(LR) of each evidence item E1-E11 (`CONFIG.EVIDENCE`), shown in ICD 203 words ("very
+  likely", "almost no chance").
+- **CISA severity.** Shown beside R, not instead of it: the six NCISS factors, weighted to 0-100 and
+  mapped to CISA's colour levels, at least Severe for a direct threat to health or life (`src/engine/nciss.js`).
 - **Tasks.** Repair for the asset (city crew, or liaison with an external owner), protect for each
   critical consumer about to lose a supply, alert for the people served.
 - **Dispatch.** Every 10 minutes, highest risk first, each task takes the closest free team with the

@@ -348,7 +348,7 @@ export function snapshot(world, now, actions = []) {
       impact: inc.impact, p: inc.p, label: inc.label, score: scoreAt(r, end), scores: r.scores.filter((s) => s.at <= end),
       status: inc.resolvedAt == null ? 'open' : 'resolved', resolvedAt: inc.resolvedAt,
       ownerFixAt: inc.endAt != null && r.fixMin != null ? inc.openedAt + r.fixMin * MIN : null,
-      contradicts: inc.contradicts, risk,
+      contradicts: inc.contradicts, risk, cisa: r.cisa,
       reach: [...inc.reach].filter(([, h]) => h > 0).map(([id, hop]) => ({ asset: id, hop })),
       tasks: taskView.filter((x) => x.incident === inc.id),
     }

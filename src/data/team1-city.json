@@ -35,7 +35,12 @@
     { "id": "TRF-RAGER", "name": "Traffic signals, Rager Blvd", "sector": "traffic", "owner": "municipal", "owner_name": "Municipality", "lat": 31.256, "lng": 34.7988, "criticality": 3, "population": 60000, "resilience": 0.2 },
     { "id": "TRF-TUV", "name": "Traffic signal, Tuviyahu junction", "sector": "traffic", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2446, "lng": 34.7822, "criticality": 2, "population": 15000, "resilience": 0.4 },
     { "id": "BNK-CENTRE", "name": "Bank branches and ATMs, city centre", "sector": "banking", "owner": "external", "owner_name": "Commercial banks", "lat": 31.2437, "lng": 34.7932, "criticality": 3, "population": 30000, "resilience": 0.4 },
-    { "id": "LGT-DALET", "name": "Street-lighting controller, Dalet", "sector": "lighting", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2641, "lng": 34.7912, "criticality": 2, "population": 18000, "resilience": 0.3 }
+    { "id": "LGT-DALET", "name": "Street-lighting controller, Dalet", "sector": "lighting", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2641, "lng": 34.7912, "criticality": 2, "population": 18000, "resilience": 0.3 },
+    { "id": "PA-SIREN", "name": "Municipal PA sirens (Ramot, Neve Ze'ev, Dalet)", "sector": "comms", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2705, "lng": 34.8105, "criticality": 5, "population": 45000, "resilience": 0.3, "cyber": true, "repair_skill": "it_recovery" },
+    { "id": "WTR-PS-OLD", "name": "Old City pumping station (chlorine dosing)", "sector": "water", "owner": "municipal", "owner_name": "Mei Sheva", "lat": 31.2398, "lng": 34.7885, "criticality": 5, "population": 30000, "resilience": 0.3, "cyber": true },
+    { "id": "PWR-POLE-HEY", "name": "Power line and pole, Rager Blvd south", "sector": "power", "owner": "external", "owner_name": "Israel Electric Corporation", "lat": 31.2402, "lng": 34.7992, "criticality": 4, "population": 3500, "resilience": 0.3 },
+    { "id": "TRF-HEY", "name": "Traffic signals, Rager Blvd south (4 junctions)", "sector": "traffic", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2412, "lng": 34.7986, "criticality": 4, "population": 3500, "resilience": 0.2 },
+    { "id": "CAM-HEY", "name": "Municipal cameras, Rager Blvd south (12)", "sector": "comms", "owner": "municipal", "owner_name": "Municipality", "lat": 31.2394, "lng": 34.7978, "criticality": 2, "population": 3500, "resilience": 0.4 }
   ],
   "dependencies": [
     { "consumer": "WTR-PS-N", "supplier": "WTR-SCADA", "resource": "control", "strength": 0.3 },
@@ -58,7 +63,9 @@
     { "consumer": "LGT-DALET", "supplier": "PWR-FDR-DALET", "resource": "power", "strength": 1.0 },
     { "consumer": "BNK-CENTRE", "supplier": "COM-CELL-N", "resource": "comms", "strength": 0.4 },
     { "consumer": "IT-MUNI", "supplier": "WTR-SCADA", "resource": "network", "strength": 0.6, "delay_min": 30 },
-    { "consumer": "TRF-CTRL", "supplier": "IT-MUNI", "resource": "network", "strength": 0.5, "delay_min": 10 }
+    { "consumer": "TRF-CTRL", "supplier": "IT-MUNI", "resource": "network", "strength": 0.5, "delay_min": 10 },
+    { "consumer": "TRF-HEY", "supplier": "PWR-POLE-HEY", "resource": "power", "strength": 1.0 },
+    { "consumer": "CAM-HEY", "supplier": "PWR-POLE-HEY", "resource": "power", "strength": 1.0 }
   ],
   "teams": [
     { "id": "T-WTR-1", "name": "Mei Sheva field crew 1", "org": "municipal", "skills": ["water_repair"], "lat": 31.2425, "lng": 34.8032, "speed_kmh": 35 },

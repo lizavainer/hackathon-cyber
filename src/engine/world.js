@@ -3,6 +3,7 @@
 
 import { ts, MIN } from './time.js'
 import { scoreRecord } from './classify.js'
+import { ncissOf } from './nciss.js'
 import { CONFIG } from './config.js'
 
 export function createWorld(city, rawReports) {
@@ -46,6 +47,7 @@ export function createWorld(city, rawReports) {
       credibility: r.credibility ?? 0.8,
       fixMin: r.expected_fix_min ?? null,
       contradicts: r.contradicts_directive ?? null,
+      cisa: ncissOf(r.nciss),
       scores: (r.score_history?.length ? r.score_history : [{ at: r.time, p_attack: r.p_attack ?? 0.5, signals: [] }])
         .map((rec) => ({ at: ts(rec.at ?? r.time), ...scoreRecord(rec) }))
         .sort((a, b) => a.at - b.at),

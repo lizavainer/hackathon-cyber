@@ -76,6 +76,21 @@ check(first?.team === 'T-TNK-1' && first.doneAt < first.deadline, 'the tanker re
 const override = snapshot(world, at('18:39'), [{ at: at('18:38'), type: 'dispatch', task: 'TSK-07', team: 'T-TNK-1' }]).tasks.find((t) => t.id === 'TSK-07')
 check(override.by === 'commander' && override.dispatchedAt === at('18:38'), 'the commander can send a team before the round')
 
+console.log('\n6. Cyber or fault, and CISA severity (research doc scenarios A, B, C)')
+const rep = (id) => world.reports.find((r) => r.id === id)
+const ps = (id) => rep(id).scores.map((s) => Math.round(s.p * 1000) / 10)
+const same = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.1)
+check(same(ps('R-12'), [51.4, 80.9, 97.1, 99.0]), 'A sirens: 51% → 81% → 97% → 99% as evidence arrives (prior 15%, LR 6, 4, 8, 3)', ps('R-12').join(' → '))
+check(same(ps('R-14'), [51.4, 76.1, 96.2]), 'B chlorine dosing: 51% → 76% → 96% (LR 6, 3, 8)', ps('R-14').join(' → '))
+check(rep('R-13').scores.every((s) => s.label === 'fault') && rep('R-13').scores.at(-1).p < 0.01, 'C fallen pole: a fault throughout, under 1% at the end (LR 0.2, 0.5, 0.3, 0.05)', ps('R-13').join(' → '))
+check(rep('R-12').scores.at(-1).words === 'almost certain' && rep('R-13').scores.at(-1).words === 'almost no chance', 'verdicts use ICD 203 words')
+check(rep('R-12').cisa.score === 80.5 && rep('R-12').cisa.level === 'Severe', 'A: CISA 80.5, Severe', `${rep('R-12').cisa.score} ${rep('R-12').cisa.level}`)
+check(rep('R-14').cisa.score === 70.5 && rep('R-14').cisa.baseLevel === 'High' && rep('R-14').cisa.level === 'Severe', 'B: CISA 70.5 High, raised to Severe by the life-safety override', `${rep('R-14').cisa.score} ${rep('R-14').cisa.baseLevel} → ${rep('R-14').cisa.level}`)
+check(rep('R-13').cisa.score === 56.1 && rep('R-13').cisa.level === 'High', 'C: CISA 56.1, High: urgent, but not cyber', `${rep('R-13').cisa.score} ${rep('R-13').cisa.level}`)
+const d = snapshot(world, at('19:56'))
+const pole = d.incidentById['R-13']
+check(d.incidentById['R-12'].label === 'attack' && pole.label === 'fault' && pole.tasks.every((t) => t.skill !== CONFIG.CYBER_SKILL), 'D: sirens and pole at the same time stay two incidents; the pole goes to the owner, not the cyber team')
+
 console.log('\nWhole run')
 let ok = true
 for (let t = world.t0; t <= world.tEnd; t += MIN) {

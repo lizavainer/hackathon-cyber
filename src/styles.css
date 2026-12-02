@@ -440,6 +440,10 @@ button { cursor: pointer; }
 .kind-fault { color: var(--low); }
 .kind-unclear { color: var(--med); }
 .kind-text-attack { fill: var(--crit); } .kind-text-fault { fill: var(--low); } .kind-text-unclear { fill: var(--med); }
+/* CISA Cyber Incident Severity Schema colours */
+.cisa { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; font-weight: 700; line-height: 17px; white-space: nowrap; border: 1px solid transparent; }
+.cisa-black { background: #000; color: #fff; border-color: #fff; } .cisa-red { background: #e0202a; color: #fff; } .cisa-orange { background: #ff8f3f; color: #0a0f16; }
+.cisa-yellow { background: #f5c84c; color: #0a0f16; } .cisa-green { background: #3fb26b; color: #0a0f16; } .cisa-blue { background: #4a8fd6; color: #fff; }
 .lane-kind { font-family: var(--sans); font-weight: 500; font-size: 10.5px; }
 .mark-attack { background: var(--crit); } .mark-fault { background: var(--low); } .mark-unclear { background: var(--med); }
 .kpi-info .kpi-n { color: #fff; }

@@ -99,6 +99,21 @@ Every report is an incident.
 If `p_attack` is missing, `src/engine/classify.js` computes it the way the task list describes: the
 prior in log-odds plus the strongest signal of each group. That file is a stand-in for Team 2's function.
 
+Two optional shortcuts, both resolved from `src/engine/config.js`:
+
+- `"prior": "normal"` or `"elevated"` instead of `prior_p` (5% and 15%; elevated = INCD threat level raised).
+- A signal can name an item of the evidence catalog instead of its own numbers:
+  `{ "evidence": "E3", "text": "No Home Front Command alert for Be'er Sheva" }`. It counts ln(LR) of
+  that item (E1 to E11, likelihood ratios from the research doc), in a group of its own.
+
+**nciss** (optional, per report): the levels for the CISA-style severity shown beside R. Each number is
+the index of a level listed in `CONFIG.NCISS.FACTORS` (from CISA's NCISS); the weights and bands are ours.
+
+```jsonc
+"nciss": { "functional": 6, "location": 7, "information": 6, "recoverability": 1,
+           "cross_sector": 3, "people": 3, "life_safety": false }   // life_safety: at least Severe
+```
+
 ## What Team 3 hands back
 
 `npm run pipeline` (optionally `-- 18:38`) writes `out/team3-output.json`:

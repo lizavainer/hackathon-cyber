@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { hm } from '../engine/time.js'
 import { floorText } from '../engine/advisor.js'
 import { Icon } from './icons.jsx'
-import { Sev, Kind, RiskBar, TaskLine, Linked, SEV_CLASS, STATUS, TASK_TYPE, shortName } from './bits.jsx'
+import { Sev, Kind, Cisa, RiskBar, TaskLine, Linked, SEV_CLASS, STATUS, TASK_TYPE, shortName } from './bits.jsx'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -72,6 +72,7 @@ function IncidentCard({ inc, snap, open, onSelect, onHover, onRef, onDispatch, o
             <span className="inc-id">{inc.id}</span>
             <Sev level={r.severity} />
             <Kind label={inc.label} p={inc.p} />
+            {inc.cisa && <Cisa cisa={inc.cisa} />}
             {inc.status === 'resolved' && <span className="tag tag-ok">resolved {hm(inc.resolvedAt)}</span>}
           </span>
           <span className="inc-title">{inc.title}</span>
@@ -93,10 +94,17 @@ function IncidentCard({ inc, snap, open, onSelect, onHover, onRef, onDispatch, o
           <h3>Why R is {r.score}</h3>
           <ScoreBreakdown risk={r} snap={snap} inc={inc} />
 
-          <h3>Attack or fault: {inc.label}, {Math.round(inc.p * 100)}%</h3>
+          <h3>Attack or fault: {inc.label}, {Math.round(inc.p * 100)}% ({inc.score.words})</h3>
           <Signals score={inc.score} />
           {inc.scores.length > 1 && (
             <p className="small muted">Rescored as context changed: {inc.scores.map((s) => `${hm(s.at)} ${Math.round(s.p * 100)}%`).join(' → ')}</p>
+          )}
+
+          {inc.cisa && (
+            <>
+              <h3>CISA severity: {inc.cisa.level}, {inc.cisa.score}</h3>
+              <CisaBreakdown cisa={inc.cisa} />
+            </>
           )}
 
           {r.cascade.length > 0 && (
@@ -170,6 +178,28 @@ function ScoreBreakdown({ risk, snap, inc }) {
   )
 }
 
+// CISA-style severity beside R: each NCISS factor, the level chosen and the points it adds.
+function CisaBreakdown({ cisa }) {
+  return (
+    <div className="score">
+      {cisa.parts.map((f) => (
+        <div className="score-row" key={f.key}>
+          <span className="score-name">{f.name}</span>
+          <span className="score-bar"><span style={{ width: `${(f.level / f.max) * 100}%` }} /></span>
+          <span className="score-val">{f.level}/{f.max}</span>
+          <span className="score-pts">+{f.points.toFixed(1)}</span>
+          <span className="score-note">{f.label}, weight {f.weight}</span>
+        </div>
+      ))}
+      <div className="score-sum">
+        <span>100 × Σ weight × level / highest level = <b>{cisa.score}</b>, {cisa.baseLevel}</span>
+        {cisa.raised && <span className="score-floor">Raised to {cisa.level}: a direct threat to public health or life</span>}
+        <span className="small muted">Factors and levels from CISA's NCISS; the weights and cut-offs are this team's.</span>
+      </div>
+    </div>
+  )
+}
+
 // Team 2's breakdown: only the strongest signal of each group counts.
 export function Signals({ score }) {
   if (!score.signals.length) return <p className="muted small">No signal breakdown came with this score.</p>
@@ -178,12 +208,12 @@ export function Signals({ score }) {
       {score.signals.map((s) => (
         <li key={s.group + s.text} className={s.counted ? '' : 'uncounted'}>
           <span className={`llr ${s.llr > 0 ? 'llr-up' : 'llr-down'}`}>{s.llr > 0 ? '+' : ''}{s.llr.toFixed(1)}</span>
-          <span>{s.text} <span className="muted">({s.group}{s.counted ? '' : ', not counted: a stronger signal in this group'})</span></span>
+          <span>{s.text} <span className="muted">({s.lr != null ? `${s.group}, likelihood ratio ×${s.lr}` : s.group}{s.counted ? '' : ', not counted: a stronger signal in this group'})</span></span>
         </li>
       ))}
       <li className="signals-sum">
         <span className="llr">{score.logOdds.toFixed(1)}</span>
-        <span className="muted">log-odds, from a base rate of {Math.round(score.prior * 100)}%. That is {Math.round(score.p * 100)}% attack.</span>
+        <span className="muted">log-odds, from a base rate of {Math.round(score.prior * 100)}%. That is {Math.round(score.p * 100)}% attack: {score.words} (ICD 203).</span>
       </li>
     </ul>
   )
